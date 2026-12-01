@@ -1,17 +1,19 @@
-# Hit Save archive theme — discovery hub + family chrome (1+4)
+# HitSaveArchive theme: discovery hub and family chrome (1+4)
 
-This document specifies the **HitSaveArchive** Omeka S theme: a Foundation overlay for [archive.hitsave.org](https://archive.hitsave.org) and the local test site.
+This spec describes the HitSaveArchive Omeka S theme, a Foundation overlay that [archive.hitsave.org](https://archive.hitsave.org) and the local test site both run. Read it before you change the theme's layout, homepage blocks or colors. The theme source lives in [hitsave-archive-theme](https://github.com/hitsave/hitsave-archive-theme); this repo builds it into the test image and deploys it to production.
 
 ## Goals
+
+The name "1+4" comes from the two design tracks the theme combines:
 
 | Track | Intent |
 |-------|--------|
 | **1 — Discovery hub** | Homepage orients visitors: search, thematic entry points, featured/recent material. |
 | **4 — Family chrome** | Header/footer align with [hitsave.org](https://hitsave.org) and [preserve.games](https://preserve.games); archive reads as “the vault.” |
 
-Production today uses **Foundation** with homepage **`intro`**, nav to press material, and support links (see local mirror output after `pull-omeka-prod-mirror.py`). This theme keeps those Omeka settings and adds shared chrome + item citation UX.
+The theme keeps production's Omeka settings: the homepage page `intro`, the navigation to press material and the support links (see the local mirror output after `pull-omeka-prod-mirror.py`). It adds the shared header and footer and a citation box on item pages.
 
-## Information architecture
+## Page layout
 
 ```text
 ┌─────────────────────────────────────────────────────────────┐
@@ -29,31 +31,30 @@ Production today uses **Foundation** with homepage **`intro`**, nav to press mat
 └─────────────────────────────────────────────────────────────┘
 ```
 
-Item pages keep Foundation **resource page blocks** (prod: `mediaList` full width + values/itemSets). Add **Cite this record** when `dcterms:identifier` contains an ARK.
+Item pages keep Foundation's resource page blocks (on production: `mediaList` at full width, plus `values` and `itemSets`). The theme adds a "Cite this record" box when `dcterms:identifier` holds an ARK.
 
 ## Omeka configuration
 
-### Theme
+### Theme source and build
 
-- **Name:** `HitSaveArchive` (open-source **Foundation S** fork + overlay; pin in `themes/hitsave-archive-overlay/FOUNDATION_S_GIT_REF`).
-- **Docs / license:** [themes/hitsave-archive-overlay/README.md](../themes/hitsave-archive-overlay/README.md), [COPYING.md](../themes/hitsave-archive-overlay/COPYING.md).
-- **Build:** `scripts/build-hitsave-archive-theme.sh` during `omeka-test` image build (`FOUNDATION_S_GIT_REF` → Docker clone tag).
-- **Upstream checks:** `./scripts/check-foundation-theme-upstream.sh` when Foundation S releases.
-- **Test mirror:** `config/omeka-test/omeka-prod-source.yaml` → `mirror.target_theme: HitSaveArchive`.
+- **Name:** `HitSaveArchive`, a fork of the open-source Foundation S theme plus an overlay. The Foundation S version is pinned in `FOUNDATION_S_GIT_REF` in hitsave-archive-theme.
+- **Docs and license:** `README.md` and `COPYING.md` in hitsave-archive-theme.
+- **Build:** this repo's `Dockerfile` clones Foundation at `FOUNDATION_REF` (default `v1.5.3`) and runs hitsave-archive-theme's `scripts/build-hitsave-archive-theme.sh` while building the `omeka-test` image.
+- **Upstream checks:** when Foundation S releases a new version, run `./scripts/check-foundation-theme-upstream.sh` in hitsave-archive-theme.
+- **Test mirror:** `mirror.target_theme: HitSaveArchive` in `config/omeka-test/omeka-prod-source.yaml`.
 
-Family URL defaults live in `config/archive-theme.yml` and theme settings (`hitsave_org_url`, etc.).
+The family URL defaults live in `config/archive-theme.yml` and in the theme settings (`hitsave_org_url`, etc.).
 
-### Homepage recipe (`intro` or replacement page)
+### Homepage recipe (`intro` or a replacement page)
 
-Use site page blocks (no custom module required):
+Build the homepage from site page blocks; no custom module is needed:
 
-1. **HTML — hero**  
-   - H1: site title or “Hit Save! Archive”  
-   - Short line on video game preservation  
-   - Link to site search: `/s/{slug}/item` or the search form anchor  
+1. **HTML block: hero**
+   - H1: the site title or "Hit Save! Archive".
+   - One short line on video game preservation.
+   - A link to site search: `/s/{slug}/item` or the search form anchor.
 
-2. **Browse preview or HTML — collection tiles**  
-   Markup pattern (classes styled in `hitsave-archive.css`):
+2. **Browse preview or HTML block: collection tiles.** Use this markup; `hitsave-archive.css` styles the classes:
 
    ```html
    <div class="hitsave-tiles grid-x grid-margin-x small-up-1 medium-up-2 large-up-3">
@@ -65,13 +66,13 @@ Use site page blocks (no custom module required):
    </div>
    ```
 
-3. **Optional:** Item with media block or “recent items” browse for a carousel row.
+3. **Optional:** an item-with-media block or a "recent items" browse block for a carousel row.
 
-Replace `start` with `hitsave-test` on the test stack.
+On the test stack, replace `start` with `hitsave-test`.
 
-### Navigation (mirror prod)
+### Navigation
 
-Keep external links first (get involved, support), then in-site pages (press material), then filtered browse (e.g. VHS fulltext search).
+Mirror production's order: external links first (get involved, support), then in-site pages (press material), then filtered browse links (such as a VHS fulltext search).
 
 ### Theme settings (site admin → Theme)
 
@@ -81,35 +82,34 @@ Keep external links first (get involved, support), then in-site pages (press mat
 | `footer` | Non-profit mission line (see mirror YAML) |
 | `hitsave_*` URLs | From `config/archive-theme.yml` |
 
-### Item “Cite this record”
+### "Cite this record" on item pages
 
-When Ark/Common writes `dcterms:identifier` as `ark:/78322/…`, the theme shows:
+When Ark and Common write `dcterms:identifier` as `ark:/78322/…`, the theme shows:
 
-- Persistent ARK string  
-- Permalink to the item page  
-- Suggested citation line (title + Hit Save! Archive + ARK)
+- the persistent ARK string;
+- a permalink to the item page;
+- a suggested citation line: title, Hit Save! Archive, ARK.
 
-DIP file URLs remain module responsibility (`OmekaDipViewer` + ARK route); do not link `/omeka-dip/file/…` in public theme when ARK is active.
+DIP file URLs belong to the module (`OmekaDipViewer` plus its ARK route). While ARKs are active, the public theme must not link `/omeka-dip/file/…`.
 
-## CSS tokens
+## Colors
 
-Palette tracks **hitsave.org** Ghost theme (teal-forward, multi-color — not brown/gold):
+The palette follows the hitsave.org Ghost theme: teal-forward and multi-color, not brown or gold.
 
 - Teal: `#00BEC1` (primary buttons/links)
 - Purple: `#6d327c`, green: `#32b37b` (hub gradient + tile accents)
 - Page gray: `#F4F4F4`, chrome/footer: `#222228` / `#1c1c22`
 - Footer top: purple → teal → green stripe
 
-See `themes/hitsave-archive-overlay/asset/css/hitsave-archive.css` and `config/archive-theme.yml`.
+See `asset/css/hitsave-archive.css` in hitsave-archive-theme and `config/archive-theme.yml` here.
 
-## Production cutover (later)
+## Deploy to production
 
-1. Build/publish Omeka image or rsync `HitSaveArchive` theme to prod volume.  
-2. Switch site `start` theme to `HitSaveArchive`; re-apply theme settings from mirror.  
-3. Refresh homepage blocks per recipe above.  
-4. **Root ARK URLs** (`/ark:/78322/…` without `/s/start/`) still depend on Clean URL / routing on prod — separate from this theme.
+Production runs HitSaveArchive. To deploy a new build, run `scripts/shell/deploy-hitsave-archive-theme-mario.sh` from this repo; its header comment documents the steps, `--diff`, `--preflight` and `--rollback`. Run `--diff` first, because production may carry fixes that were never built from git. After a deploy, re-apply the theme settings from the mirror and refresh the homepage blocks as in the recipe above if they changed.
+
+Root ARK URLs (`/ark:/78322/…` without `/s/start/`) depend on Clean URL and routing on production, not on this theme.
 
 ## References
 
-- V&A Explore, Cooper Hewitt collection, Digital Commonwealth — collection-first hubs.  
-- Omeka peers: Nebraskaland, Library Theme — block-based homepages on Foundation-like layouts.
+- Collection-first hubs: V&A Explore, the Cooper Hewitt collection, Digital Commonwealth.
+- Omeka peers with block-based homepages on Foundation-like layouts: Nebraskaland, Library Theme.

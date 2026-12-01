@@ -1,54 +1,52 @@
 # Wasabi S3 for OmekaDipViewer
 
-Omeka reads **unpacked BagIt** packages from Wasabi with the **S3 API** (`DipS3ObjectStore`).
+OmekaDipViewer reads unpacked BagIt packages straight from Wasabi through the S3 API (`DipS3ObjectStore`). This guide sets up the buckets and keys for that, and connects the test Omeka to them.
 
-## Separate Omeka catalog bucket (recommended)
+## Keep catalog bytes in their own bucket
 
-Keep **preservation / incoming** (`hitsave-incoming`: submissions, dumps, experiments) separate from **catalog DIP bytes** Omeka serves:
+Keep the preservation and incoming bucket (`hitsave-incoming`: submissions, dumps, experiments) apart from the buckets whose DIP bytes Omeka serves:
 
 | Bucket | Typical prefixes | Writers | Readers |
 |--------|------------------|---------|---------|
 | `hitsave-dumps` | `dumps/` | ingest-worker (`wasabi.buckets.dumps`) | staff tools |
 | `hitsave-press-material` | `press-material/` | ingest-worker (`wasabi.buckets.press_material`) | OmekaDipViewer |
 
-Steps:
+To set up a new catalog bucket:
 
-1. **Wasabi console** — create bucket in **us-east-2** (match `ingest.yaml` region), enable default encryption, block public access (Omeka uses API keys, not public ACLs).
-2. **Access keys** — either extend the existing IAM user policy with `List/Get/Put` on the new bucket, or create `wasabi-omeka-read.yaml` (read-only for prod Omeka) plus writer key on the archiver host.
-3. **Archiver** — in `hitsave-archiver/config/preservation/ingest.yaml` set `wasabi.buckets.press_material` and `wasabi.buckets.dumps` (required; no fallback bucket).
-4. **Omeka** — separate **read-only** Wasabi user (see JSON policy in ops docs); do **not** reuse archiver ingest keys.
-5. **Omeka config** — copy examples → local files, render PHP (below). Bucket name must match where press bags are uploaded (`wasabi.buckets.press_material` in archiver `ingest.yaml`).
-6. **Re-ingest** — after bucket changes, reset ledger + re-upload so preflight hits the correct bucket.
+1. In the Wasabi console, create the bucket in `us-east-2` (match the region in `ingest.yaml`). Turn on default encryption and block public access: Omeka uses API keys, not public ACLs.
+2. Give the archiver write access. Either extend the existing IAM user policy with `List/Get/Put` on the new bucket, or create a writer key on the archiver host.
+3. In `hitsave-archiver/config/preservation/ingest.yaml`, set `wasabi.buckets.press_material` and `wasabi.buckets.dumps`. Both are required; there is no fallback bucket.
+4. Give Omeka its own read-only Wasabi user (`wasabi-omeka-read.yaml` for production Omeka; the JSON policy is in the ops docs). Never reuse the archiver's ingest keys.
+5. Configure Omeka as in the next section. The bucket name must match where the archiver uploads press bags (`wasabi.buckets.press_material` in the archiver's `ingest.yaml`).
+6. After a bucket change, reset the ledger and upload the packages again, so the preflight check hits the right bucket.
 
-## One-time setup (Omeka-only S3)
+## Connect test Omeka to Wasabi
 
-1. Copy and edit (both gitignored locally):
+1. Copy and edit these two files. Git ignores both copies.
 
-   - `config/omeka-test/dip-s3.yaml.example` → `dip-s3.yaml` (`bucket`, `endpoint`, `region`)
-   - `config/omeka-test/dip-s3-credentials.yaml.example` → `dip-s3-credentials.yaml` (Omeka read-only keys)
+   - `config/omeka-test/dip-s3.yaml.example` → `dip-s3.yaml` (`bucket`, `endpoint`, `region`). Use the regional endpoint, such as `https://s3.us-east-2.wasabisys.com`.
+   - `config/omeka-test/dip-s3-credentials.yaml.example` → `dip-s3-credentials.yaml` (Omeka's read-only keys).
 
-2. Render module config:
+2. Render the module config:
 
-```bash
-cd hitsave-omeka-test
-python3 scripts/shell/render-dip-s3-config.py
-```
+   ```bash
+   cd hitsave-omeka-test &&
+   python3 scripts/shell/render-dip-s3-config.py
+   ```
 
-Optional args: `render-dip-s3-config.py [dip-s3.yaml] [output-dip-s3.config.php]`
-
-Use the **regional** endpoint (e.g. `https://s3.us-east-2.wasabisys.com`).
+   By default the script reads `config/omeka-test/dip-s3.yaml` and writes `../omeka-dip-viewer/config/dip-s3.config.php`, in the sibling omeka-dip-viewer checkout. To use other paths, pass them as arguments: `render-dip-s3-config.py [dip-s3.yaml] [output-dip-s3.config.php]`.
 
 3. Start Omeka with the S3 overlay:
 
-```bash
-docker compose -f docker-compose.yml -f docker-compose.s3-direct.yml up -d
-```
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.s3-direct.yml up -d
+   ```
 
-`docker-compose.s3-direct.yml` bind-mounts `OmekaDipViewer` and `config/dip-s3.config.php`.
+   `docker-compose.s3-direct.yml` bind-mounts the omeka-dip-viewer checkout (`OMEKA_DIP_VIEWER_MODULE`, default `../omeka-dip-viewer`) as the `OmekaDipViewer` module, and the rendered `dip-s3.config.php` (`DIP_S3_CONFIG`, default `../omeka-dip-viewer/config/dip-s3.config.php`) as its config.
 
 ## Omeka media fields
 
-After ingest and `register-dip-omeka-api.py`:
+After ingest and hitsave-archiver's `register-dip-omeka-api.py`, the DIP media holds:
 
 | Field | Example |
 |-------|---------|
@@ -56,15 +54,17 @@ After ingest and `register-dip-omeka-api.py`:
 | `package_storage_prefix` | `press-material/F/{package_id}` |
 | `dip_wasabi_uri` | `s3://hitsave-press-material/press-material/F/{package_id}/` |
 
-DipViewer loads `metadata/inventory.json` and streams payload files from that prefix.
+DipViewer loads `metadata/inventory.json` from that prefix and streams the payload files from it.
 
-## Verify
+## Check that Omeka can index a package
+
+Replace `<media_id>` with the Omeka ID of the DIP media:
 
 ```bash
 docker compose exec omeka php /scripts/test-dip-media-index.php <media_id>
 ```
 
-## Related
+## Related docs
 
 - [build-real-dip.md](./build-real-dip.md)
 - [hitsave-archiver dip-wasabi-s3.md](https://github.com/hitsave/hitsave-archiver/blob/main/docs/dip-wasabi-s3.md)
