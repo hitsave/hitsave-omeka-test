@@ -16,11 +16,15 @@ You need three checkouts:
 
 Follow [operator-config.md](https://github.com/hitsave/hitsave-archiver/blob/main/docs/operator-config.md) in the archiver repo. It has you source `host.env`, which sets `HITSAVE_PRIVATE_CONFIG`, `HOST_PRESS_MATERIAL`, `HOST_OUTPUT` and related paths.
 
-Then start Postgres and ClamAV:
+Then write the archiver's `config/preservation/generated.env` and start Postgres and ClamAV. The
+sync script needs Python with PyYAML, so it runs in a container:
 
 ```bash
 cd ~/hitsave-archiver &&
-python3 scripts/sync-preservation-config.py &&
+docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v "$PWD:/repo" -v "$(realpath "${HITSAVE_PRIVATE_CONFIG:-../hitsave-archiver-config}"):/private:ro" \
+  -e HITSAVE_PRIVATE_CONFIG=/private -w /repo python:3.12-slim-bookworm \
+  sh -c 'pip install --quiet --user --disable-pip-version-check pyyaml && python scripts/sync-preservation-config.py' &&
 docker compose up -d postgres clamav
 ```
 
@@ -35,10 +39,13 @@ cp -n config/omeka-test/dip-s3.yaml.example config/omeka-test/dip-s3.yaml &&
 cp -n config/omeka-test/dip-s3-credentials.yaml.example config/omeka-test/dip-s3-credentials.yaml
 ```
 
-Edit `dip-s3.yaml` and `dip-s3-credentials.yaml`: fill in the keys of the read-only Wasabi user for Omeka. Then render the module config, build the image and start the stack:
+Edit `dip-s3.yaml` and `dip-s3-credentials.yaml`: fill in the keys of the read-only Wasabi user for Omeka. Then render the module config in a container (the script needs PyYAML), build the image and start the stack:
 
 ```bash
-python3 scripts/shell/render-dip-s3-config.py &&
+docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v "$PWD:/work/hitsave-omeka-test:ro" -v "$(realpath ../omeka-dip-viewer):/work/omeka-dip-viewer" \
+  -w /work/hitsave-omeka-test python:3.12-slim-bookworm \
+  sh -c 'pip install --quiet --user --disable-pip-version-check pyyaml && python scripts/shell/render-dip-s3-config.py' &&
 docker compose -f docker-compose.yml -f docker-compose.s3-direct.yml build omeka &&
 ./scripts/shell/run-omeka-test.sh
 ```

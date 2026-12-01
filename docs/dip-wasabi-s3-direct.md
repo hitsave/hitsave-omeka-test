@@ -27,14 +27,18 @@ To set up a new catalog bucket:
    - `config/omeka-test/dip-s3.yaml.example` → `dip-s3.yaml` (`bucket`, `endpoint`, `region`). Use the regional endpoint, such as `https://s3.us-east-2.wasabisys.com`.
    - `config/omeka-test/dip-s3-credentials.yaml.example` → `dip-s3-credentials.yaml` (Omeka's read-only keys).
 
-2. Render the module config:
+2. Render the module config. The script needs Python with PyYAML, so it runs in a container that
+   mounts this checkout and the sibling omeka-dip-viewer checkout side by side, as on the host:
 
    ```bash
    cd hitsave-omeka-test &&
-   python3 scripts/shell/render-dip-s3-config.py
+   docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp \
+     -v "$PWD:/work/hitsave-omeka-test:ro" -v "$(realpath ../omeka-dip-viewer):/work/omeka-dip-viewer" \
+     -w /work/hitsave-omeka-test python:3.12-slim-bookworm \
+     sh -c 'pip install --quiet --user --disable-pip-version-check pyyaml && python scripts/shell/render-dip-s3-config.py'
    ```
 
-   By default the script reads `config/omeka-test/dip-s3.yaml` and writes `../omeka-dip-viewer/config/dip-s3.config.php`, in the sibling omeka-dip-viewer checkout. To use other paths, pass them as arguments: `render-dip-s3-config.py [dip-s3.yaml] [output-dip-s3.config.php]`.
+   It prints `Wrote …/dip-s3.config.php from …` when it succeeds. By default the script reads `config/omeka-test/dip-s3.yaml` and writes `../omeka-dip-viewer/config/dip-s3.config.php`, in the sibling omeka-dip-viewer checkout. To use other paths, pass them as arguments: `render-dip-s3-config.py [dip-s3.yaml] [output-dip-s3.config.php]`. A path outside the two mounted checkouts needs its own `-v` mount.
 
 3. Start Omeka with the S3 overlay:
 
