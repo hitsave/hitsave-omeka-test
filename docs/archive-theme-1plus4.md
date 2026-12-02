@@ -31,7 +31,7 @@ The theme keeps production's Omeka settings: the homepage page `intro`, the navi
 └─────────────────────────────────────────────────────────────┘
 ```
 
-Item pages keep Foundation's resource page blocks (on production: `mediaList` at full width, plus `values` and `itemSets`). The theme adds a "Cite this record" box when `dcterms:identifier` holds an ARK.
+Item pages use the theme's default resource page blocks; production sets none of its own (main column: `mediaEmbeds`, `values`, `itemSets`, `sitePages`, `mediaList`, `linkedResources`; see [omeka-production.md](./omeka-production.md)). The theme adds a "Cite this record" box when `dcterms:identifier` holds an ARK.
 
 ## Omeka configuration
 

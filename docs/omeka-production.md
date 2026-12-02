@@ -145,14 +145,12 @@ The admin "Make public" action on an item doesn't update the item's media. A lis
 
 - **Module:** [`omeka-dip-viewer`](https://github.com/hitsave/omeka-dip-viewer), installed as `modules/OmekaDipViewer`. Its ingester is "DIP package (browse in place)", with the `omeka_dip_package` renderer.
 - **Indexing:** the module indexes files from `metadata/inventory.json` on Wasabi and streams payload bytes from the bag prefix.
-- **Site layout:** the carousel or video spans the full width; the package file tree sits in the right column beside the metadata (`dip-layout.js` plus the theme's `mediaList` in `full_width_main`, `main` and `right`).
+- **Site layout:** production uses the HitSaveArchive theme's default item page blocks (see below). The viewer renders each package where the theme's `mediaEmbeds` block puts it, at the top of the main column; `dip-layout.js` moves a single package's file tree into a right column, and an item with several packages gets one "Package N of M" section each, with its file tree beside it.
 - **Module upgrades:** after code changes, bump the version in the module's `config/module.ini` and run `scripts/php/ensure-omeka-dip-viewer-upgrade.php`. The script syncs the DB version and clears OPcache.
 
-After a production pull, the local mirror output `config/omeka-test/mirror/prod-archive.yaml` shows production's resource page blocks:
+Production sets no resource page blocks of its own, so item pages use the theme's defaults from `theme.ini`. In the `main` region, in this order: `mediaEmbeds`, `values`, `itemSets`, `sitePages`, `mediaList`, `linkedResources`. Each media renders inside a `div.media-render`. The test site uses the same defaults: `scripts/php/omeka-site-theme-lib.php` sets no blocks and clears any stored override. Test item page changes in this layout.
 
-- `full_width_main`: `mediaList`
-- `main`: `values`, `itemSets`
-- `right`: `mediaList` (DipViewer renders the DIP once at full width; a custom `mediaList` layout skips the second block)
+Omeka's API doesn't expose theme settings, so the production pull can't read the blocks. Check them against production's live item markup instead. Until 2026-12-02 the pull and the test bootstrap hard-coded a custom `mediaList` layout (`full_width_main`/`main`/`right`) that production never had. Viewer 0.5.28 worked on the test site but broke on production because of it.
 
 ## Ingest configuration files
 
