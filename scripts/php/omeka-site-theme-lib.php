@@ -3,15 +3,15 @@ declare(strict_types=1);
 
 /** Shared HitSaveArchive site theme settings (test bootstrap + prod mirror apply). */
 
+/**
+ * Item page blocks: none set, so the site uses the HitSaveArchive theme's defaults from its
+ * theme.ini (items main: mediaEmbeds, values, itemSets, sitePages, mediaList, linkedResources),
+ * as production does. Production has no site-level override (checked against its live item
+ * markup, 2026-12-02); a custom layout here made the test site render item pages unlike prod.
+ */
 function hitsaveDefaultResourcePageBlocks(): array
 {
-    return [
-        'items' => [
-            'full_width_main' => ['mediaList'],
-            'main' => ['values', 'itemSets'],
-            'right' => ['mediaList'],
-        ],
-    ];
+    return [];
 }
 
 function hitsaveDefaultThemeSettings(): array
@@ -166,6 +166,9 @@ function applyThemeSettings($themes, $siteSettings, $blockLayoutManager, int $si
         $merged['resource_page_blocks'] = $blockLayoutManager->standardizeResourcePageBlocks(
             $settings['resource_page_blocks']
         );
+    } else {
+        // No blocks given: clear any stored override so the theme's defaults apply, as on prod.
+        unset($merged['resource_page_blocks']);
     }
     $siteSettings->set($key, $merged, $siteId);
 }

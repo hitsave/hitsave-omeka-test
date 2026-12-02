@@ -121,14 +121,9 @@ def main() -> None:
                 "of video games, their history, and related physical and digital materials."
             ),
             "css_editor": css_editor,
-            "resource_page_blocks": {
-                "items": {
-                    # Items: mediaList (OmekaDipViewer overrides partial). mediaRender is media-only.
-                    "full_width_main": ["mediaList"],
-                    "main": ["values", "itemSets"],
-                    "right": ["mediaList"],
-                }
-            },
+            # No resource_page_blocks: production uses the theme's default item blocks (the API
+            # doesn't expose theme settings, so this can't be read from prod; it was hard-coded
+            # to a custom layout before 2026-12-02, which prod never had).
         },
         "resource_template": {
             "label": rt["o:label"],
