@@ -48,6 +48,8 @@ To set up a new catalog bucket:
 
    `docker-compose.s3-direct.yml` bind-mounts the omeka-dip-viewer checkout (`OMEKA_DIP_VIEWER_MODULE`, default `../omeka-dip-viewer`) as the `OmekaDipViewer` module, and the rendered `dip-s3.config.php` (`DIP_S3_CONFIG`, default `../omeka-dip-viewer/config/dip-s3.config.php`) as its config.
 
+   The Omeka container runs PHP with `opcache.validate_timestamps=0`, so it keeps serving the old PHP code after you edit the mounted checkout. After you change a `.php` or `.phtml` file, run `docker restart hitsave-omeka-test-omeka-1`. CSS and JS files are served fresh without a restart.
+
 ## Omeka media fields
 
 After ingest and hitsave-archiver's `register-dip-omeka-api.py`, the DIP media holds:
